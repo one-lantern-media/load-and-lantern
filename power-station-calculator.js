@@ -65,66 +65,10 @@
   if (typeof document === "undefined") return;
 
   // ---------- UI ----------
-  var host = document.querySelector('[data-tool="power-station-calculator"]');
-  if (!host || host.getAttribute("data-ll-ready")) return;
-  host.setAttribute("data-ll-ready", "1");
-  host.classList.add("llw", "llc");
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  var KEYS = Object.keys(DATA.devices);
-  var lines = [], uid = 0;
-  function addLine(key) {
-    var d = DATA.devices[key];
-    lines.push(d ? { id: ++uid, key: key, name: d.title, w: String(d.rows[d.preset_row].w), s: d.rows[d.preset_row].s ? String(d.rows[d.preset_row].s) : "", h: "", row: d.preset_row }
-      : { id: ++uid, key: "other", name: "Other device", w: "", s: "", h: "", row: -1 });
-  }
-  host.innerHTML =
-    '<div class="llw-sheet"><div class="llw-bar"><span>Step 1</span><span>Lay out your devices</span></div><div class="llw-body">' +
-    '<div class="llw-chips" role="group" aria-label="Add a device">' +
-    KEYS.map(function (k) { return '<button type="button" class="llw-chip" data-add="' + k + '">+ ' + esc(DATA.devices[k].title) + "</button>"; }).join("") +
-    '<button type="button" class="llw-chip" data-add="other">+ Other device</button></div>' +
-    '<div id="llc-lines"></div>' +
-    '<p class="llw-note">Starting figures come from our device pages (the source is under each one). The label on your own device wins: type its numbers in.</p>' +
-    "</div></div>" +
-    '<div class="llw-sheet"><div class="llw-bar"><span>Fig. 4</span><span>Load profile, stated watts</span></div><div class="llw-body">' +
-    '<div id="llc-fig" class="llc-fig"></div>' +
-    '<label class="llw-f llc-cmp" for="llc-cmp"><span class="llw-l">Dashed line: a station’s stated continuous output</span><select id="llc-cmp"></select></label>' +
-    '<div class="llw-out" aria-live="polite" id="llc-sum"></div>' +
-    "</div></div>" +
-    '<div class="llw-sheet"><div class="llw-bar"><span>Step 2</span><span>Stations, as their makers state them</span></div><div class="llw-body">' +
-    '<p class="llc-hint">Scroll the table sideways for start-up and capacity \u2192</p><div class="llc-tw"><table class="llc-t"><thead><tr><th scope="col">Station</th><th scope="col">Continuous</th><th scope="col">Start-up</th><th scope="col">Capacity</th></tr></thead><tbody id="llc-rows"></tbody></table></div>' +
-    '<p class="llw-note">A tick means the maker’s stated figure is at least what your list needs. Boost modes don’t count. Capacity uses an ' + (ALLOW * 100) +
-    '% allowance for converting battery power to AC, which is our estimate, not a maker figure. This compares stated numbers; it isn’t a test, a runtime or a promise.</p>' +
-    "</div></div>" +
-    '<p class="llw-priv">Runs in your browser. The tool doesn’t store or send what you type. This area is masked in our Microsoft Clarity recordings, though Clarity can still record clicks. The tool’s code loads from jsDelivr, which receives your IP address. Station figures checked ' + esc(DATA.checked) + ".</p>";
-
-  var $ = function (id) { return host.querySelector("#" + id); };
-  function field(l, f, label, unit) {
-    return '<label class="llw-f"><span class="llw-l">' + label + '</span><span class="llw-in"><input data-id="' + l.id + '" data-f="' + f +
-      '" inputmode="decimal" autocomplete="off" value="' + esc(l[f]) + '"><span class="llw-u">' + unit + "</span></span></label>";
-  }
-  function drawLines() {
-    $("llc-lines").innerHTML = lines.map(function (l, i) {
-      var d = DATA.devices[l.key], opts = "", src = "";
-      if (d) {
-        opts = '<label class="llw-f"><span class="llw-l">Size or type</span><select data-id="' + l.id + '" data-f="row">' + d.rows.map(function (r, j) {
-          return '<option value="' + j + '"' + (j === l.row ? " selected" : "") + ">" + esc(r.label) + "</option>";
-        }).join("") + "</select></label>";
-        var r = d.rows[l.row] || d.rows[0];
-        src = '<p class="llc-src">Running watts: ' + esc(r.basis) + ', from <a href="' + esc(r.url) + '" rel="noopener">' + esc(r.source) + "</a>. " +
-          'Start-up watts: ' + esc(d.startup) + (r.s ? ' (VA, used as watts, on the high side)' : '') + '. <a href="/page/' + esc(d.slug) + '">' + esc(d.title) + " wattage page</a></p>";
-      } else {
-        opts = '<label class="llw-f"><span class="llw-l">Name</span><span class="llw-in"><input data-id="' + l.id + '" data-f="name" value="' + esc(l.name) + '" autocomplete="off"></span></label>';
-      }
-      return '<div class="llc-line"><div class="llc-head"><b>' + String(i + 1).padStart(2, "0") + " " + esc(l.name) + '</b><button type="button" class="llc-x" data-del="' + l.id +
-        '" aria-label="Remove ' + esc(l.name) + '">Remove</button></div><div class="llw-row">' + opts + field(l, "w", "Running watts", "W") + field(l, "s", "Start-up watts (from your label)", "W") +
-        field(l, "h", "Hours of use", "h") + "</div>" + src + "</div>";
-    }).join("") || '<p class="llw-note">Add a device to start.</p>';
-  }
-  function parsed() {
-    return lines.map(function (l) { return { name: l.name, w: n(l.w), s: n(l.s), h: n(l.h) }; });
-  }
-  function drawFig(r, ls, cmp) {
-    var W = Math.round(Math.min(640, Math.max(300, $("llc-fig").clientWidth || 640))), nar = W < 480, H = nar ? 250 : 300, L = nar ? 56 : 64, B = H - 46, T = 22, R = 12;
+  // Fig. 4: running total of stated watts as devices are added; optional dashed line for one station
+  function figSvg(el, r, ls, cmp) {
+    var W = Math.round(Math.min(640, Math.max(280, el.clientWidth || 640))), nar = W < 480, H = nar ? 250 : 300, L = nar ? 56 : 64, B = H - 46, T = 22, R = 12;
     var top = Math.max(r.run, cmp ? cmp.continuous_w : 0, 100) * 1.15, mag = Math.pow(10, Math.floor(Math.log10(top))), step = top / mag > 5 ? mag : mag / 2;
     var y = function (v) { return B - (v / top) * (B - T); }, used = ls.filter(function (l) { return pos(l.w); });
     var g = "", acc = 0, xs = (W - L - R) / Math.max(used.length, 1), pts = [[L, y(0)]];
@@ -132,63 +76,181 @@
     used.forEach(function (l, i) {
       var x0 = L + i * xs, x1 = x0 + xs; acc += l.w;
       pts.push([x0, y(acc)], [x1, y(acc)]);
-      g += '<circle cx="' + x0 + '" cy="' + y(acc) + '" r="5" class="llc-dot"/><text x="' + (x0 + xs / 2) + '" y="' + (B + 24) + '" text-anchor="middle" class="llc-lab">' + esc((function (t, k) { return t.length > k ? t.slice(0, k - 1) + "\u2026" : t; })(l.name, nar ? Math.max(4, Math.floor(xs / 8)) : 16)) + "</text>";
+      g += '<circle cx="' + x0 + '" cy="' + y(acc) + '" r="5" class="llc-dot"/><text x="' + (x0 + xs / 2) + '" y="' + (B + 24) + '" text-anchor="middle" class="llc-lab">' + esc((function (t, k) { return t.length > k ? t.slice(0, k - 1) + "…" : t; })(l.name, nar ? Math.max(4, Math.floor(xs / 8)) : 16)) + "</text>";
     });
     var path = pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
     if (used.length) g += '<path d="' + path + " L" + pts[pts.length - 1][0].toFixed(1) + " " + B + " L" + L + " " + B + ' Z" class="llc-area"/><path d="' + path + '" class="llc-route"/>';
     if (cmp) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(cmp.continuous_w) + '" y2="' + y(cmp.continuous_w) + '" class="llc-cap"/><text x="' + (W - R) + '" y="' + (y(cmp.continuous_w) - 8) + '" text-anchor="end" class="llc-capt">' + esc(cmp.name) + ", " + fmt(cmp.continuous_w) + " W stated</text>";
-    $("llc-fig").innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Load profile: running total ' + fmt(r.run) + ' watts">' + g + "</svg>";
+    el.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Load profile: running total ' + fmt(r.run) + ' watts">' + g + "</svg>";
   }
-  function mark(v) { return v === "yes" ? '<span class="llc-y">✓ yes</span>' : v === "no" ? '<span class="llc-n">✗ no</span>' : v === "skip" ? '<span class="llc-u">add hours</span>' : '<span class="llc-u">unknown</span>'; }
-  function update() {
-    var ls = parsed(), r = load(ls), sel = $("llc-cmp"), keep = sel.value;
-    var rows = DATA.stations.map(function (s) { return { s: s, c: check(s, r) }; });
-    rows.sort(function (a, b) { return (b.c.fit - a.c.fit) || (a.s.continuous_w - b.s.continuous_w) || (a.s.capacity_wh - b.s.capacity_wh); });
-    var firstFit = rows.filter(function (x) { return x.c.fit; })[0];
-    sel.innerHTML = DATA.stations.slice().sort(function (a, b) { return a.continuous_w - b.continuous_w; }).map(function (s) {
-      return '<option value="' + s.slug + '">' + esc(s.name) + " (" + fmt(s.continuous_w) + " W)</option>";
-    }).join("");
-    sel.value = keep && sel.querySelector('option[value="' + keep + '"]') ? keep : (firstFit ? firstFit.s.slug : sel.options[sel.options.length - 1].value);
-    var cmp = DATA.stations.filter(function (s) { return s.slug === sel.value; })[0];
-    drawFig(r, ls, cmp);
-    var fits = rows.filter(function (x) { return x.c.fit; }).length;
-    $("llc-sum").innerHTML = r.count ? (
-      '<p class="llw-big">' + fmt(r.run) + ' W <small>running total, stated</small></p>' +
-      '<p class="llw-math">' + ls.filter(function (l) { return pos(l.w); }).map(function (l) { return esc(l.name) + " " + fmt(l.w); }).join(" + ") + " = " + fmt(r.run) + " W</p>" +
-      '<p class="llw-math">Start-up: ' + (r.start === null ? "unknown, because no start-up figure is entered for " + esc(r.startMissing.join(", ")) + ". Add it from the label to check it." :
-        "the largest start-up plus everything else running = " + fmt(r.start) + " W") + "</p>" +
-      '<p class="llw-math">' + (r.wh > 0 ? "Energy: " + fmt(r.wh) + " Wh ÷ " + ALLOW + " = " + fmt(r.need) + " Wh of stated capacity needed (estimate)" + (r.hoursAll ? "" : ". Lines without hours aren’t counted here.") :
-        "Add hours of use to check capacity.") + "</p>" +
-      '<p class="llw-math">' + fits + " of the stations on our shelf meet every check shown." + "</p>") : '<p class="llw-math">Add a device to see the total.</p>';
-    $("llc-rows").innerHTML = rows.map(function (x) {
-      var s = x.s;
-      return '<tr class="' + (x.c.fit ? "llc-fit" : "") + '"><th scope="row"><a href="/power-stations/' + s.slug + '">' + esc(s.name) + "</a></th><td>" + fmt(s.continuous_w) + " W " + mark(x.c.output) +
-        "</td><td>" + (s.surge_w ? fmt(s.surge_w) + " W " : "Not stated ") + mark(x.c.surge) + "</td><td>" + fmt(s.capacity_wh) + " Wh " + mark(x.c.capacity) + "</td></tr>";
-    }).join("");
+  // window listeners that drop themselves once their host has left the page (GL swaps pages without a reload)
+  function listen(host, ev, fn) {
+    var h = function (e) { if (!document.documentElement.contains(host)) { window.removeEventListener(ev, h); return; } fn(e); };
+    window.addEventListener(ev, h);
   }
-  host.addEventListener("click", function (e) {
-    var a = e.target.closest("[data-add]"), d = e.target.closest("[data-del]");
-    if (a) { addLine(a.getAttribute("data-add")); drawLines(); update(); }
-    if (d) { var id = +d.getAttribute("data-del"); lines = lines.filter(function (l) { return l.id !== id; }); drawLines(); update(); }
-  });
-  host.addEventListener("input", function (e) {
-    var id = +e.target.getAttribute("data-id"), f = e.target.getAttribute("data-f"), l = lines.filter(function (x) { return x.id === id; })[0];
-    if (!l || !f || f === "row") return;
-    l[f] = e.target.value;
-    if (f === "name") return;
+  var PRIV = "Runs in your browser. The tool doesn’t store or send what you type.";
+  // Reviewer B2-B1: mini and full print the same house privacy line
+  function privFull() { return PRIV + " This area is masked in our Microsoft Clarity recordings, though Clarity can still record clicks. The tool’s code loads from jsDelivr, which receives your IP address. Station figures checked " + esc(DATA.checked) + "."; }
+
+  // ---------- homepage mini (B2): pick devices, see running watts and Fig. 4, then open the full calculator ----------
+  function initMini(host) {
+    var KEYS = ["tv", "microwave", "fan", "sump-pump"].filter(function (k) { return DATA.devices[k]; });
+    var on = { tv: true, fan: true };
+    host.innerHTML = '<div class="llm"><div class="llm-c">' +
+      '<div class="llw-chips" role="group" aria-label="Pick devices">' + KEYS.map(function (k) {
+        return '<button type="button" class="llw-chip llm-chip" data-k="' + k + '" aria-pressed="' + (on[k] ? "true" : "false") + '">' + esc(DATA.devices[k].title) + "</button>";
+      }).join("") + "</div>" +
+      '<div class="llm-t" aria-live="polite"><div class="llm-tt"><span>Tally card</span><span>Running watts only</span></div><div id="llm-rows"></div>' +
+      "<small>Each device starts at the top of its sourced range. Start-up watts and hours of use are in the full calculator. This compares stated numbers; it isn’t a runtime or a promise.</small></div>" +
+      '<a class="llm-go" id="llm-go" href="/page/power-station-calculator">Open the calculator</a>' +
+      '<p class="llw-priv">' + privFull() + "</p></div>" +
+      '<div class="llm-f"><div class="llw-bar"><span>Fig. 4</span><span>Load profile, stated watts</span></div><div class="llc-fig" id="llm-fig"></div></div></div>';
+    var $ = function (id) { return host.querySelector("#" + id); };
+    function update() {
+      var picked = KEYS.filter(function (k) { return on[k]; });
+      var ls = picked.map(function (k) { var d = DATA.devices[k], row = d.rows[d.preset_row]; return { name: d.title, w: row.w, s: NaN, h: NaN }; });
+      var r = load(ls), fits = DATA.stations.filter(function (s) { return s.continuous_w >= r.run; }).length;
+      $("llm-rows").innerHTML = r.count ?
+        '<div class="llm-r"><span>Running watts of your picks</span><b>' + fmt(r.run) + " W</b></div>" +
+        '<div class="llm-r"><span>' + ls.map(function (l) { return esc(l.name) + " " + fmt(l.w); }).join(" + ") + "</span></div>" +
+        '<div class="llm-r"><span>Stations on our shelf whose stated continuous output covers it</span><b>' + fits + " of " + DATA.stations.length + "</b></div>" :
+        '<div class="llm-r"><span>Pick a device to see the total.</span></div>';
+      $("llm-go").setAttribute("href", "/page/power-station-calculator" + (picked.length ? "#d=" + picked.join(",") : ""));
+      figSvg($("llm-fig"), r, ls, null);
+    }
+    host.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-k]"); if (!b) return;
+      var k = b.getAttribute("data-k"); on[k] = !on[k]; b.setAttribute("aria-pressed", on[k] ? "true" : "false"); update();
+    });
+    var rt; listen(host, "resize", function () { clearTimeout(rt); rt = setTimeout(update, 150); });
     update();
-  });
-  host.addEventListener("change", function (e) {
-    var f = e.target.getAttribute("data-f");
-    if (e.target.id === "llc-cmp") { update(); return; }
-    if (f === "name") { drawLines(); update(); return; }
-    if (f !== "row") return;
-    var id = +e.target.getAttribute("data-id"), l = lines.filter(function (x) { return x.id === id; })[0], d = DATA.devices[l.key];
-    l.row = +e.target.value; l.w = String(d.rows[l.row].w); l.s = d.rows[l.row].s ? String(d.rows[l.row].s) : "";
-    drawLines(); update();
-  });
-  var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(update, 150); });
-  var start = parseHash(location.hash);
-  (start.length ? start : ["tv", "fan"].filter(function (k) { return DATA.devices[k]; })).forEach(addLine);
-  drawLines(); update();
+  }
+
+  // ---------- full calculator ----------
+  function initFull(host) {
+    var KEYS = Object.keys(DATA.devices);
+    var lines = [], uid = 0;
+    function addLine(key) {
+      var d = DATA.devices[key];
+      lines.push(d ? { id: ++uid, key: key, name: d.title, w: String(d.rows[d.preset_row].w), s: d.rows[d.preset_row].s ? String(d.rows[d.preset_row].s) : "", h: "", row: d.preset_row }
+        : { id: ++uid, key: "other", name: "Other device", w: "", s: "", h: "", row: -1 });
+    }
+    host.innerHTML =
+      '<div class="llw-sheet"><div class="llw-bar"><span>Step 1</span><span>Lay out your devices</span></div><div class="llw-body">' +
+      '<div class="llw-chips" role="group" aria-label="Add a device">' +
+      KEYS.map(function (k) { return '<button type="button" class="llw-chip" data-add="' + k + '">+ ' + esc(DATA.devices[k].title) + "</button>"; }).join("") +
+      '<button type="button" class="llw-chip" data-add="other">+ Other device</button></div>' +
+      '<div id="llc-lines"></div>' +
+      '<p class="llw-note">Starting figures come from our device pages (the source is under each one). The label on your own device wins: type its numbers in.</p>' +
+      "</div></div>" +
+      '<div class="llw-sheet"><div class="llw-bar"><span>Fig. 4</span><span>Load profile, stated watts</span></div><div class="llw-body">' +
+      '<div id="llc-fig" class="llc-fig"></div>' +
+      '<label class="llw-f llc-cmp" for="llc-cmp"><span class="llw-l">Dashed line: a station’s stated continuous output</span><select id="llc-cmp"></select></label>' +
+      '<div class="llw-out" aria-live="polite" id="llc-sum"></div>' +
+      "</div></div>" +
+      '<div class="llw-sheet"><div class="llw-bar"><span>Step 2</span><span>Stations, as their makers state them</span></div><div class="llw-body">' +
+      '<p class="llc-hint">Scroll the table sideways for start-up and capacity →</p><div class="llc-tw"><table class="llc-t"><thead><tr><th scope="col">Station</th><th scope="col">Continuous</th><th scope="col">Start-up</th><th scope="col">Capacity</th></tr></thead><tbody id="llc-rows"></tbody></table></div>' +
+      '<p class="llw-note">A tick means the maker’s stated figure is at least what your list needs. Boost modes don’t count. Capacity uses an ' + (ALLOW * 100) +
+      '% allowance for converting battery power to AC, which is our estimate, not a maker figure. This compares stated numbers; it isn’t a test, a runtime or a promise.</p>' +
+      "</div></div>" +
+      '<p class="llw-priv">' + privFull() + "</p>";
+
+    var $ = function (id) { return host.querySelector("#" + id); };
+    function field(l, f, label, unit) {
+      return '<label class="llw-f"><span class="llw-l">' + label + '</span><span class="llw-in"><input data-id="' + l.id + '" data-f="' + f +
+        '" inputmode="decimal" autocomplete="off" value="' + esc(l[f]) + '"><span class="llw-u">' + unit + "</span></span></label>";
+    }
+    function drawLines() {
+      $("llc-lines").innerHTML = lines.map(function (l, i) {
+        var d = DATA.devices[l.key], opts = "", src = "";
+        if (d) {
+          opts = '<label class="llw-f"><span class="llw-l">Size or type</span><select data-id="' + l.id + '" data-f="row">' + d.rows.map(function (r, j) {
+            return '<option value="' + j + '"' + (j === l.row ? " selected" : "") + ">" + esc(r.label) + "</option>";
+          }).join("") + "</select></label>";
+          var r = d.rows[l.row] || d.rows[0];
+          src = '<p class="llc-src">Running watts: ' + esc(r.basis) + ', from <a href="' + esc(r.url) + '" rel="noopener">' + esc(r.source) + "</a>. " +
+            'Start-up watts: ' + esc(d.startup) + (r.s ? ' (VA, used as watts, on the high side)' : '') + '. <a href="/page/' + esc(d.slug) + '">' + esc(d.title) + " wattage page</a></p>";
+        } else {
+          opts = '<label class="llw-f"><span class="llw-l">Name</span><span class="llw-in"><input data-id="' + l.id + '" data-f="name" value="' + esc(l.name) + '" autocomplete="off"></span></label>';
+        }
+        return '<div class="llc-line"><div class="llc-head"><b>' + String(i + 1).padStart(2, "0") + " " + esc(l.name) + '</b><button type="button" class="llc-x" data-del="' + l.id +
+          '" aria-label="Remove ' + esc(l.name) + '">Remove</button></div><div class="llw-row">' + opts + field(l, "w", "Running watts", "W") + field(l, "s", "Start-up watts (from your label)", "W") +
+          field(l, "h", "Hours of use", "h") + "</div>" + src + "</div>";
+      }).join("") || '<p class="llw-note">Add a device to start.</p>';
+    }
+    function parsed() {
+      return lines.map(function (l) { return { name: l.name, w: n(l.w), s: n(l.s), h: n(l.h) }; });
+    }
+    function mark(v) { return v === "yes" ? '<span class="llc-y">✓ yes</span>' : v === "no" ? '<span class="llc-n">✗ no</span>' : v === "skip" ? '<span class="llc-u">add hours</span>' : '<span class="llc-u">unknown</span>'; }
+    function update() {
+      var ls = parsed(), r = load(ls), sel = $("llc-cmp"), keep = sel.value;
+      var rows = DATA.stations.map(function (s) { return { s: s, c: check(s, r) }; });
+      rows.sort(function (a, b) { return (b.c.fit - a.c.fit) || (a.s.continuous_w - b.s.continuous_w) || (a.s.capacity_wh - b.s.capacity_wh); });
+      var firstFit = rows.filter(function (x) { return x.c.fit; })[0];
+      sel.innerHTML = DATA.stations.slice().sort(function (a, b) { return a.continuous_w - b.continuous_w; }).map(function (s) {
+        return '<option value="' + s.slug + '">' + esc(s.name) + " (" + fmt(s.continuous_w) + " W)</option>";
+      }).join("");
+      sel.value = keep && sel.querySelector('option[value="' + keep + '"]') ? keep : (firstFit ? firstFit.s.slug : sel.options[sel.options.length - 1].value);
+      var cmp = DATA.stations.filter(function (s) { return s.slug === sel.value; })[0];
+      figSvg($("llc-fig"), r, ls, cmp);
+      var fits = rows.filter(function (x) { return x.c.fit; }).length;
+      $("llc-sum").innerHTML = r.count ? (
+        '<p class="llw-big">' + fmt(r.run) + ' W <small>running total, stated</small></p>' +
+        '<p class="llw-math">' + ls.filter(function (l) { return pos(l.w); }).map(function (l) { return esc(l.name) + " " + fmt(l.w); }).join(" + ") + " = " + fmt(r.run) + " W</p>" +
+        '<p class="llw-math">Start-up: ' + (r.start === null ? "unknown, because no start-up figure is entered for " + esc(r.startMissing.join(", ")) + ". Add it from the label to check it." :
+          "the largest start-up plus everything else running = " + fmt(r.start) + " W") + "</p>" +
+        '<p class="llw-math">' + (r.wh > 0 ? "Energy: " + fmt(r.wh) + " Wh ÷ " + ALLOW + " = " + fmt(r.need) + " Wh of stated capacity needed (estimate)" + (r.hoursAll ? "" : ". Lines without hours aren’t counted here.") :
+          "Add hours of use to check capacity.") + "</p>" +
+        '<p class="llw-math">' + fits + " of the stations on our shelf meet every check shown." + "</p>") : '<p class="llw-math">Add a device to see the total.</p>';
+      $("llc-rows").innerHTML = rows.map(function (x) {
+        var s = x.s;
+        return '<tr class="' + (x.c.fit ? "llc-fit" : "") + '"><th scope="row"><a href="/power-stations/' + s.slug + '">' + esc(s.name) + "</a></th><td>" + fmt(s.continuous_w) + " W " + mark(x.c.output) +
+          "</td><td>" + (s.surge_w ? fmt(s.surge_w) + " W " : "Not stated ") + mark(x.c.surge) + "</td><td>" + fmt(s.capacity_wh) + " Wh " + mark(x.c.capacity) + "</td></tr>";
+      }).join("");
+    }
+    host.addEventListener("click", function (e) {
+      var a = e.target.closest("[data-add]"), d = e.target.closest("[data-del]");
+      if (a) { addLine(a.getAttribute("data-add")); drawLines(); update(); }
+      if (d) { var id = +d.getAttribute("data-del"); lines = lines.filter(function (l) { return l.id !== id; }); drawLines(); update(); }
+    });
+    host.addEventListener("input", function (e) {
+      var id = +e.target.getAttribute("data-id"), f = e.target.getAttribute("data-f"), l = lines.filter(function (x) { return x.id === id; })[0];
+      if (!l || !f || f === "row") return;
+      l[f] = e.target.value;
+      if (f === "name") return;
+      update();
+    });
+    host.addEventListener("change", function (e) {
+      var f = e.target.getAttribute("data-f");
+      if (e.target.id === "llc-cmp") { update(); return; }
+      if (f === "name") { drawLines(); update(); return; }
+      if (f !== "row") return;
+      var id = +e.target.getAttribute("data-id"), l = lines.filter(function (x) { return x.id === id; })[0], d = DATA.devices[l.key];
+      l.row = +e.target.value; l.w = String(d.rows[l.row].w); l.s = d.rows[l.row].s ? String(d.rows[l.row].s) : "";
+      drawLines(); update();
+    });
+    var rt; listen(host, "resize", function () { clearTimeout(rt); rt = setTimeout(update, 150); });
+    function fromHash(fallback) {
+      var start = parseHash(location.hash);
+      if (!start.length && !fallback) return;
+      lines = []; uid = 0;
+      (start.length ? start : ["tv", "fan"].filter(function (k) { return DATA.devices[k]; })).forEach(addLine);
+      drawLines(); update();
+    }
+    // Reviewer nit (B1): a hash change on an open page now re-reads the device list
+    listen(host, "hashchange", function () { fromHash(false); });
+    fromHash(true);
+  }
+
+  function boot() {
+    var hs = document.querySelectorAll('[data-tool="power-station-calculator"]');
+    for (var i = 0; i < hs.length; i++) {
+      var h = hs[i];
+      if (h.getAttribute("data-ll-ready")) continue;
+      h.setAttribute("data-ll-ready", "1");
+      h.classList.add("llw", "llc");
+      if (h.classList.contains("llc-mini")) initMini(h); else initFull(h);
+    }
+  }
+  boot();
 })(typeof window !== "undefined" ? window : this);
