@@ -37,3 +37,36 @@
 .llw-in:focus-within{outline:3px solid var(--route);outline-offset:2px}
 .llw-in input:focus-visible{outline:0}
 @media (max-width:480px){.llw-body{padding:14px 12px 16px}.llw-sheet{box-shadow:5px 5px 0 var(--ink)}.llw-bar{font-size:.7rem}}
+/* power station calculator (llc), on top of the llw sheet styles */
+.llc{max-width:920px}
+.llw .llw-f{min-width:0}
+.llw .llw-in input{width:4em}
+.llc select{min-height:44px;width:100%;border:2.5px solid var(--ink);border-radius:0;background:#fff;padding:8px 10px;font:600 1rem var(--b);color:var(--ink)}
+.llc-line{border-top:2px solid var(--ink);padding-top:12px;display:grid;gap:10px}
+.llc-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.llc-head b{font:800 1.05rem var(--d)}
+.llc-x{min-height:40px;padding:6px 10px;font:700 .8rem var(--b);text-transform:uppercase;letter-spacing:.06em;background:transparent;color:var(--ink);border:2px solid var(--ink);border-radius:0;cursor:pointer}
+.llc-x:hover{background:var(--y)}
+.llc-src{font-size:.86rem;color:var(--ink2)}
+.llc a{color:#9C0F44;font-weight:700}
+.llc-fig{background:#fff;border:2.5px solid var(--ink);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.llc-fig svg{display:block;width:100%;height:auto;font:700 13px var(--b);fill:var(--ink)}
+.llc-g{stroke:rgba(18,18,18,.18);stroke-width:1}
+.llc-area{fill:rgba(179,18,78,.10);stroke:none}
+.llc-route{fill:none;stroke:var(--route);stroke-width:3.5;stroke-linejoin:round}
+.llc-dot{fill:var(--route);stroke:#fff;stroke-width:2}
+.llc-cap{stroke:var(--ink);stroke-width:2.5;stroke-dasharray:9 6}
+.llc-capt{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.llc-lab{font-size:13px}
+.llc-big small{font:700 .85rem var(--b);letter-spacing:0}
+.llc-tw{overflow-x:auto;border:2.5px solid var(--ink);background:#fff}
+.llc-t{border-collapse:collapse;width:100%;min-width:560px;font-size:.92rem}
+.llc-t th,.llc-t td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1.5px solid #D6D5CC}
+.llc-t thead th{background:var(--ink);color:var(--paper);font:700 .76rem var(--b);text-transform:uppercase;letter-spacing:.1em}
+.llc-fit th[scope="row"]{box-shadow:inset 6px 0 0 var(--y)}
+.llc-y{font-weight:800;color:#1E5A33;white-space:nowrap}
+.llc-n{font-weight:800;color:#9C0F44;white-space:nowrap}
+.llc-u{font-weight:700;color:var(--ink2);white-space:nowrap}
+.llc :focus-visible{outline:3px solid var(--route);outline-offset:3px}
+.llc-hint{display:none;font:700 .82rem var(--b);color:var(--ink2)}
+@media (max-width:560px){.llc-capt{font-size:11px}.llc-lab{font-size:12px}.llc-hint{display:block}}
