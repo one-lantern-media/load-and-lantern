@@ -112,3 +112,14 @@
 @media (max-width:899px){.llc-live .llw-body{grid-template-columns:auto 1fr;align-items:center;column-gap:14px;row-gap:0;padding:8px 12px}.llc-live .llw-big{font-size:1.45rem}.llc-live .llw-big small{font-size:.75rem}.llc-live .llc-kv div{border:0;padding:0}.llc-live .llc-kv dt{font-size:.75rem}.llc-live .llc-kv dd{font-size:1rem}.llc-live .llc-jump{grid-column:1/-1;display:flex;gap:16px;font-size:.85rem}.llc-live .llc-jump a{min-height:44px}}
 @media (max-width:899px){.llc-live .llc-m{display:none}}
 .llc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* solar panel calculator (lls), on top of the llw sheet styles */
+.lls select{min-height:44px;width:100%;border:2.5px solid var(--ink);border-radius:0;background:#fff;padding:8px 10px;font:600 1rem var(--b);color:var(--ink)}
+.lls select:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+.lls-kv{display:grid;gap:0;border:2px solid var(--ink);background:#fff}
+.lls-kv div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:8px 12px;border-top:1px solid var(--stone)}
+.lls-kv div:first-child{border-top:0}
+.lls-kv span{color:var(--ink2)}
+.lls-cap{border:2px dashed var(--ink);background:var(--paper);padding:10px 12px;display:grid;gap:6px;font-size:.95rem}
+.lls-cap a,.lls .llw-note a{color:var(--route);font-weight:700;display:inline-flex;align-items:center;min-height:44px;overflow-wrap:anywhere}
+.lls .llw-chip{min-height:44px}
+@media (max-width:480px){.lls .llw-row{grid-template-columns:1fr}}
